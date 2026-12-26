@@ -8,6 +8,7 @@ tap the glowing orb, speak, and Kira controls the phone. Built for Max; shareabl
 - 📱 Open apps: WhatsApp, YouTube, Roblox, Chrome, Gmail, Maps, Spotify, Instagram, Photos, Camera, Settings — plus any installed app by its exact name
 - 🖐️ Phone control via Accessibility: "go back", "home", "recents", "scroll down/up", "tap Search" (taps visible text)
 - ⏰ "set timer 5 minutes", "set alarm 7 am", "what time is it", "what day is it"
+- 🎨 Changeable UI color: tap a color dot (cyan, purple, green, orange, pink, gold, red) — Kira remembers your choice
 - 🔵 Optional floating orb over other apps — tap it to call Kira from anywhere
 - 🔒 Offline command brain: no API keys, no account, no analytics. Screen text never leaves the phone.
 

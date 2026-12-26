@@ -16,6 +16,10 @@ import android.speech.tts.TextToSpeech
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.LinearLayout
+import android.graphics.Color
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,6 +30,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    // name, accent, light, center, dark
+    private val themes = listOf(
+        arrayOf("Cyan", "#22D3EE", "#A5F3FC", "#0891B2", "#082F49"),
+        arrayOf("Purple", "#A855F7", "#E9D5FF", "#7E22CE", "#2E1065"),
+        arrayOf("Green", "#22C55E", "#BBF7D0", "#15803D", "#052E16"),
+        arrayOf("Orange", "#F97316", "#FED7AA", "#C2410C", "#431407"),
+        arrayOf("Pink", "#EC4899", "#FBCFE8", "#BE185D", "#500724"),
+        arrayOf("Gold", "#EAB308", "#FEF08A", "#A16207", "#422006"),
+        arrayOf("Red", "#EF4444", "#FECACA", "#B91C1C", "#450A0A")
+    )
 
     private val apps = mapOf(
         "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
@@ -60,8 +74,51 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 say("Allow display over other apps, then tap the orb button again.")
             }
         }
+        buildColorDots()
+        applyTheme(getSharedPreferences("kira", MODE_PRIVATE).getInt("theme", 0))
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+    }
+
+    private fun buildColorDots() {
+        val row = findViewById<LinearLayout>(R.id.colorRow)
+        row.removeAllViews()
+        val selected = getSharedPreferences("kira", MODE_PRIVATE).getInt("theme", 0)
+        themes.forEachIndexed { i, t ->
+            val dot = TextView(this)
+            dot.text = if (i == selected) "◉" else "●"
+            dot.textSize = 34f
+            dot.setTextColor(Color.parseColor(t[1]))
+            dot.setPadding(14, 4, 14, 4)
+            dot.contentDescription = t[0] + " theme"
+            dot.setOnClickListener {
+                getSharedPreferences("kira", MODE_PRIVATE).edit().putInt("theme", i).apply()
+                buildColorDots(); applyTheme(i); say("UI color: " + t[0])
+            }
+            row.addView(dot)
+        }
+    }
+
+    private fun applyTheme(i: Int) {
+        val t = themes[i.coerceIn(0, themes.lastIndex)]
+        val accent = Color.parseColor(t[1]); val light = Color.parseColor(t[2])
+        findViewById<TextView>(R.id.title).setTextColor(light)
+        status.setTextColor(light)
+        val orb = findViewById<TextView>(R.id.orb)
+        orb.setTextColor(Color.WHITE)
+        orb.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = 260f
+            colors = intArrayOf(light, Color.parseColor(t[3]), Color.parseColor(t[4]))
+            setStroke(6, accent)
+        }
+        listOf(R.id.run, R.id.accessibility, R.id.overlay).forEach { id ->
+            val b = findViewById<Button>(id)
+            b.backgroundTintList = ColorStateList.valueOf(Color.parseColor(t[3]))
+            b.setTextColor(Color.WHITE)
+        }
+        input.setHintTextColor(accent)
     }
 
     override fun onInit(statusCode: Int) {
