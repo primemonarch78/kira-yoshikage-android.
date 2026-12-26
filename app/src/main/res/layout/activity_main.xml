@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#050914" android:fillViewport="true">
+  <LinearLayout android:orientation="vertical" android:gravity="center_horizontal"
+      android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <TextView android:text="KIRA YOSHIKAGE" android:textColor="#A5F3FC" android:textSize="30sp"
+        android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    <TextView android:id="@+id/status" android:text="Tap the orb and say: Kira, open WhatsApp"
+        android:textColor="#CBD5E1" android:textSize="16sp" android:gravity="center"
+        android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:id="@+id/orb" android:text="◉" android:textColor="#ECFEFF" android:textSize="64sp"
+        android:gravity="center" android:background="@drawable/orb"
+        android:layout_marginTop="24dp" android:layout_width="190dp" android:layout_height="190dp"/>
+    <EditText android:id="@+id/input" android:hint="Or type a command… e.g. open YouTube"
+        android:textColor="#FFFFFF" android:textColorHint="#94A3B8" android:singleLine="true"
+        android:layout_marginTop="24dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <Button android:id="@+id/run" android:text="Run command" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <Button android:id="@+id/accessibility" android:text="1) Enable Kira control (Accessibility)" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <Button android:id="@+id/overlay" android:text="2) Floating orb (overlay permission)" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:text="Setup: tap 1, choose Installed apps → Kira Yoshikage Control → turn ON. Then say: open WhatsApp / go back / home / recents / scroll down / tap Search / set timer 5 minutes / what time is it. Safety: Kira never reads passwords or OTPs, never sends messages, pays, or deletes — those stay manual."
+        android:textColor="#94A3B8" android:textSize="14sp" android:layout_marginTop="16dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+  </LinearLayout>
+</ScrollView>

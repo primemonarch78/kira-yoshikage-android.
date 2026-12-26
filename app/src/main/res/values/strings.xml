@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Kira Yoshikage</string>
+    <string name="accessibility_desc">Lets Kira Yoshikage press Back/Home/Recents, scroll, and tap buttons you name by voice. Screen text stays on your phone. It never reads passwords or OTPs and never sends messages or payments.</string>
+</resources>
