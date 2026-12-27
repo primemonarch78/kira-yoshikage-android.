@@ -49,3 +49,6 @@ Anyone with an Android phone can use it — each phone sets up its own permissio
 - Always-listening wake word ("Kira…") with a foreground service
 - AI brain (user adds their own API key in settings — never hard-coded)
 - Multi-step tasks ("open WhatsApp and tap Search"), routines, Telugu commands
+
+
+Voice-first (v1.1): auto-listens on open and after replies; big 🎤 SPEAK button.

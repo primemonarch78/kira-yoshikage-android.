@@ -6,12 +6,18 @@
       android:padding="24dp" android:layout_width="match_parent" android:layout_height="wrap_content">
     <TextView android:id="@+id/title" android:text="KIRA YOSHIKAGE" android:textColor="#A5F3FC" android:textSize="30sp"
         android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-    <TextView android:id="@+id/status" android:text="Tap the orb and say: Kira, open WhatsApp"
-        android:textColor="#CBD5E1" android:textSize="16sp" android:gravity="center"
+    <TextView android:id="@+id/status" android:text="🎤 Listening… say: Kira, open WhatsApp"
+        android:textColor="#CBD5E1" android:textSize="18sp" android:textStyle="bold" android:gravity="center"
         android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
     <TextView android:id="@+id/orb" android:text="◉" android:textColor="#ECFEFF" android:textSize="64sp"
         android:gravity="center" android:background="@drawable/orb"
         android:layout_marginTop="24dp" android:layout_width="190dp" android:layout_height="190dp"/>
+    <Button android:id="@+id/mic" android:text="🎤 SPEAK" android:textSize="24sp" android:textStyle="bold"
+        android:layout_marginTop="20dp" android:minHeight="72dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:text="Just speak — Kira listens when the app opens and after every reply. Tap 🎤 to stop."
+        android:textColor="#94A3B8" android:textSize="14sp" android:gravity="center"
+        android:layout_marginTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
     <TextView android:text="UI color" android:textColor="#94A3B8" android:textSize="14sp"
         android:layout_marginTop="20dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
     <LinearLayout android:id="@+id/colorRow" android:orientation="horizontal" android:gravity="center"

@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -30,6 +32,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    private var autoListen = true
+    private var resumed = false
+    private var retries = 0
+    private val handler = Handler(Looper.getMainLooper())
+    private val autoRunnable = Runnable { if (autoListen && resumed && !listening) startListening() }
     // name, accent, light, center, dark
     private val themes = listOf(
         arrayOf("Cyan", "#22D3EE", "#A5F3FC", "#0891B2", "#082F49"),
@@ -61,7 +68,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         input = findViewById(R.id.input)
         tts = TextToSpeech(this, this)
         findViewById<TextView>(R.id.orb).setOnClickListener { toggleListen() }
-        findViewById<Button>(R.id.run).setOnClickListener { handle(input.text.toString()) }
+        findViewById<Button>(R.id.mic).setOnClickListener { toggleListen() }
+        input.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) stopAuto() }
+        findViewById<Button>(R.id.run).setOnClickListener { stopAuto(); handle(input.text.toString()) }
         findViewById<Button>(R.id.accessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             say("Open Installed apps, choose Kira Yoshikage Control, and turn it on.")
@@ -78,6 +87,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         applyTheme(getSharedPreferences("kira", MODE_PRIVATE).getInt("theme", 0))
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+    }
+
+    override fun onResume() {
+        super.onResume(); resumed = true
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            scheduleListen(700)
+        else status.text = "Allow microphone so Kira can hear you."
+    }
+    override fun onPause() {
+        resumed = false; handler.removeCallbacks(autoRunnable)
+        if (listening) { recognizer?.stopListening(); listening = false }
+        super.onPause()
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) scheduleListen(500)
+        else if (requestCode == 1) status.text = "Microphone blocked. Tap 🎤 and allow it, or type below."
+    }
+    private fun scheduleListen(delayMs: Long) {
+        handler.removeCallbacks(autoRunnable)
+        if (autoListen) handler.postDelayed(autoRunnable, delayMs)
+    }
+    private fun stopAuto() {
+        autoListen = false; handler.removeCallbacks(autoRunnable)
+        if (listening) { recognizer?.stopListening(); listening = false }
     }
 
     private fun buildColorDots() {
@@ -113,7 +147,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             colors = intArrayOf(light, Color.parseColor(t[3]), Color.parseColor(t[4]))
             setStroke(6, accent)
         }
-        listOf(R.id.run, R.id.accessibility, R.id.overlay).forEach { id ->
+        listOf(R.id.mic, R.id.run, R.id.accessibility, R.id.overlay).forEach { id ->
             val b = findViewById<Button>(id)
             b.backgroundTintList = ColorStateList.valueOf(Color.parseColor(t[3]))
             b.setTextColor(Color.WHITE)
@@ -129,35 +163,73 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun say(text: String) {
         status.text = text
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kira")
+        // Voice-first: listen again shortly after replying (cancelled on pause/app-open).
+        if (autoListen && resumed) scheduleListen(2200)
     }
 
     private fun toggleListen() {
-        if (listening) { recognizer?.stopListening(); listening = false; say("Stopped listening."); return }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { say("Speech recognition is not available on this phone. Type a command instead."); return }
+        if (listening) { stopAuto(); status.text = "Stopped. Tap 🎤 SPEAK when you want Kira to listen."; return }
+        autoListen = true; retries = 0; startListening()
+    }
+
+    private fun startListening() {
+        if (listening || !resumed) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.text = "Speech recognition is not available on this phone. Type a command below."; return
+        }
         recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: Bundle?) {
                     listening = false
                     val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if (heard.isNullOrBlank()) say("I didn't catch that. Tap the orb and try again.") else handle(heard)
+                    if (heard.isNullOrBlank()) onNoMatch() else { retries = 0; handle(heard) }
                 }
-                override fun onError(error: Int) { listening = false; say("Listening stopped. Tap the orb to try again.") }
-                override fun onReadyForSpeech(params: Bundle?) { status.text = "Listening… say: Kira, open WhatsApp" }
-                override fun onBeginningOfSpeech() {}
+                override fun onError(error: Int) {
+                    listening = false
+                    when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> onNoMatch()
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                            status.text = "Microphone blocked. Allow it so Kira can hear you."
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+                        }
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> scheduleListen(900)
+                        else -> status.text = "Listening stopped. Tap 🎤 SPEAK to try again."
+                    }
+                }
+                override fun onReadyForSpeech(params: Bundle?) { status.text = "🎤 Listening… say: Kira, open WhatsApp" }
+                override fun onBeginningOfSpeech() { status.text = "🎤 Hearing you…" }
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
-                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEndOfSpeech() { status.text = "Got it…" }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val heard = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (!heard.isNullOrBlank()) status.text = "🎤 \"$heard\""
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
         }
         listening = true
+        status.text = "🎤 Listening… say: Kira, open WhatsApp"
         recognizer?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US.toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Kira, open WhatsApp")
         })
+    }
+
+    private fun onNoMatch() {
+        if (autoListen && retries < 1) {
+            retries++; status.text = "Didn't catch that — listening again, say: open WhatsApp"
+            scheduleListen(600)
+        } else {
+            retries = 0
+            status.text = "Didn't catch that. Tap 🎤 SPEAK and say: Kira, open WhatsApp"
+        }
     }
 
     private fun handle(raw: String) {
@@ -169,7 +241,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val svc = KiraAccessibilityService.instance
         when {
-            cmd in listOf("stop", "stop listening", "quiet") -> { recognizer?.stopListening(); listening = false; say("Stopped.") }
+            cmd in listOf("stop", "stop listening", "quiet") -> { stopAuto(); status.text = "Stopped. Tap 🎤 SPEAK to talk again."; tts?.speak("Stopped.", TextToSpeech.QUEUE_FLUSH, null, "kira") }
             cmd.contains("what time") -> say("It's " + SimpleDateFormat("h:mm a", Locale.US).format(Date()))
             cmd.contains("what date") || cmd.contains("what day") ->
                 say("Today is " + SimpleDateFormat("EEEE, d MMMM yyyy", Locale.US).format(Date()))
